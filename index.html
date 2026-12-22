@@ -14,10 +14,40 @@
   <meta property="og:description" content="Étudiant en BTS CIEL à l'IRUP (Saint-Étienne) : profil, compétences, formation et expériences, à explorer comme un château 8 bits.">
   <meta property="og:url" content="https://energilien.github.io/page_cv/">
   <link rel="icon" href="img/favicon.png" type="image/png" sizes="32x32">
+  <script>
+    /* Intro : classe posée avant le premier rendu (zéro flash du CV), sauf mouvement réduit, ?intro=0 ou déjà vue dans la session. ?intro=1 la rejoue. */
+    (function () {
+      var h = document.documentElement;
+      try {
+        var p = new URLSearchParams(window.location.search);
+        var reduit = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var vue = false;
+        try { vue = sessionStorage.getItem("cv-intro-vue") === "1"; } catch (e) {}
+        if (p.get("intro") === "0" || reduit || (vue && p.get("intro") !== "1")) { return; }
+        h.classList.add("intro-en-cours");
+        window.__cvIntroSecours = window.setTimeout(function () { h.classList.remove("intro-en-cours"); }, 15000);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="css/style.css">
   <script src="js/app.js" defer></script>
+  <script src="js/intro.js" defer></script>
 </head>
 <body>
+  <!-- Introduction cinématique : masquée sans JavaScript, en mode Parchemin ou avec « mouvement réduit » -->
+  <div class="cine" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-titre" aria-describedby="intro-desc">
+    <h2 class="sr-only" id="intro-titre">Introduction : la quête du chevalier</h2>
+    <p class="sr-only" id="intro-desc">Cinématique animée : un chevalier sort de son château, saute dans sa calèche, est poursuivi par un dragon, percute un arbre, tombe, trouve un rouleau, le lit, et le CV d'Emilien DARNE apparaît. Vous pouvez passer cette introduction à tout moment avec le bouton « Passer l'intro » ou la touche Échap.</p>
+    <canvas class="intro__toile" id="intro-toile" width="640" height="360" aria-hidden="true"></canvas>
+    <p class="intro__titre" aria-hidden="true">La quête commence</p>
+    <p class="intro__legende" id="intro-legende" aria-hidden="true"></p>
+    <div class="intro__bam" id="intro-bam" aria-hidden="true" hidden>
+      <p class="intro__bam-titre">BAM&nbsp;!</p>
+      <p class="intro__bam-sous">Le CV d'Emilien est déverrouillé</p>
+    </div>
+    <button type="button" class="intro__passer" id="intro-passer">Passer l'intro <span aria-hidden="true">▸</span></button>
+  </div>
+
   <a class="skip-link" href="#contenu">Aller au contenu principal</a>
 
   <!-- Décor : scène du chevalier (masquée aux lecteurs d'écran et en mode Parchemin) -->

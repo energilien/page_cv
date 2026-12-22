@@ -1579,6 +1579,200 @@ html.mode-lecture *::after {
   }
 }
 
+/* --- 13. Introduction cinématique (accueil) -------------------------------- */
+.cine {
+  display: none;
+}
+
+html.intro-en-cours {
+  overflow: hidden;
+}
+
+html.intro-en-cours .cine {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #07061a;
+  opacity: 1;
+  transition: opacity 0.5s ease;
+}
+
+.cine.intro--sortie {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cine[hidden] {
+  display: none !important;
+}
+
+.intro__toile {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 58%, rgb(4 2 14 / 45%) 100%);
+}
+
+.intro__titre {
+  position: absolute;
+  top: clamp(0.9rem, 3.2vh, 1.8rem);
+  left: clamp(0.9rem, 3vw, 2.2rem);
+  z-index: 2;
+  max-width: calc(100vw - 12rem);
+  margin: 0;
+  font-family: var(--police-titre);
+  font-size: clamp(1rem, 2.5vw, 1.5rem);
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ffe7ad;
+  text-shadow: 0 2px 14px rgb(4 2 14 / 90%), 0 1px 2px rgb(4 2 14 / 90%);
+}
+
+.intro__legende {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(0.9rem, 4.5vh, 2.6rem);
+  z-index: 2;
+  width: max-content;
+  max-width: min(92vw, 46rem);
+  margin: 0;
+  padding: 0.5rem 1.25rem;
+  transform: translateX(-50%);
+  font-family: var(--police-titre);
+  font-size: clamp(0.95rem, 2.3vw, 1.3rem);
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1.35;
+  text-align: center;
+  color: #fff7e0;
+  background: rgb(8 6 24 / 68%);
+  border: 1px solid rgb(255 216 140 / 42%);
+  border-radius: 999px;
+  box-shadow: 0 6px 24px rgb(4 2 14 / 55%);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  transition: opacity 0.25s ease;
+}
+
+.intro__legende.est-vide,
+.intro--bam .intro__legende {
+  opacity: 0;
+}
+
+.intro__bam {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.intro__bam[hidden] {
+  display: none;
+}
+
+.intro__bam-titre {
+  margin: 0;
+  font-family: Impact, Haettenschweiler, "Arial Black", "Segoe UI Black", sans-serif;
+  font-size: clamp(4rem, 22vw, 13rem);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 0.92;
+  letter-spacing: 0.02em;
+  color: #ffd23f;
+  -webkit-text-stroke: 0.05em #2a1240;
+  paint-order: stroke fill;
+  text-shadow: 0.05em 0.06em 0 #d42a22, 0.09em 0.11em 0 #2a1240, 0 0 0.5em rgb(255 232 160 / 75%);
+  transform: rotate(-5deg);
+  animation: intro-bam 0.34s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+
+.intro__bam-sous {
+  margin: 0.9rem 0 0;
+  padding: 0.45rem 1.1rem;
+  font-family: var(--police-titre);
+  font-size: clamp(0.95rem, 2.6vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #2a1240;
+  background: rgb(255 248 228 / 92%);
+  border: 2px solid #2a1240;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgb(20 8 40 / 45%);
+  animation: intro-sous 0.4s 0.1s ease both;
+}
+
+@keyframes intro-bam {
+  0% { transform: scale(2.2) rotate(-16deg); opacity: 0; }
+  70% { opacity: 1; }
+  100% { transform: scale(1) rotate(-5deg); opacity: 1; }
+}
+
+@keyframes intro-sous {
+  0% { transform: translateY(0.6rem); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.intro__passer {
+  position: absolute;
+  top: clamp(0.85rem, 3vh, 1.6rem);
+  right: clamp(0.8rem, 3vw, 2rem);
+  z-index: 4;
+  padding: 0.55rem 1.05rem;
+  font-family: var(--police);
+  font-size: clamp(0.8rem, 1.9vw, 0.95rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  color: #fff7e0;
+  background: rgb(10 8 28 / 62%);
+  border: 1px solid rgb(255 220 150 / 55%);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgb(4 2 14 / 45%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.intro__passer:hover {
+  color: #1c1128;
+  background: #ffd166;
+  border-color: #ffd166;
+}
+
+.intro__passer:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 8px rgb(4 2 14 / 45%);
+}
+
+.intro__passer:focus-visible {
+  outline: 3px solid #fff7e0;
+  outline-offset: 3px;
+}
+
 /* --- 11. Mouvement réduit ---------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -1640,6 +1834,7 @@ html.mode-lecture *::after {
     font-size: 10.5pt;
   }
 
+  .cine,
   .scene,
   .hud,
   .reglages,
