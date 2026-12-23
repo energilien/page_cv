@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="nuit" data-moteur="css3d">
+<html lang="fr" data-theme="nuit" data-moteur="css3d" data-palette="normal" data-taille="1">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,15 +15,27 @@
   <meta property="og:url" content="https://energilien.github.io/page_cv/">
   <link rel="icon" href="img/favicon.png" type="image/png" sizes="32x32">
   <script>
-    /* Intro : classe posée avant le premier rendu (zéro flash du CV), sauf mouvement réduit, ?intro=0 ou déjà vue dans la session. ?intro=1 la rejoue. */
+    /* Préférences d'accessibilité et intro : classes posées avant le premier rendu (zéro flash).
+       Intro : sauf mouvement réduit (système ou réglage mémorisé), ?intro=0 ou déjà vue dans la session ;
+       ?intro=1 la rejoue. */
     (function () {
       var h = document.documentElement;
       try {
         var p = new URLSearchParams(window.location.search);
-        var reduit = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var reduitSysteme = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var lire = function (cle) { try { return window.localStorage.getItem(cle); } catch (e) { return null; } };
+        var memoAnim = lire("cv-animations-reduites");
+        var animationsReduites = memoAnim === "1" || (memoAnim !== "0" && reduitSysteme);
+        if (animationsReduites) { h.classList.add("animations-reduites"); } else { h.classList.add("anim-off"); }
+        if (lire("cv-confort-moteur") === "1") { h.classList.add("confort-moteur"); }
+        if (lire("cv-espacement-confort") === "1") { h.classList.add("espacement-confort"); }
+        var palette = lire("cv-palette");
+        if (/^(normal|rouge-vert|bleu-jaune|contraste)$/.test(palette || "")) { h.setAttribute("data-palette", palette); }
+        var taille = parseInt(lire("cv-taille-texte"), 10);
+        if (taille >= 0 && taille <= 4) { h.setAttribute("data-taille", String(taille)); }
         var vue = false;
         try { vue = sessionStorage.getItem("cv-intro-vue") === "1"; } catch (e) {}
-        if (p.get("intro") === "0" || reduit || (vue && p.get("intro") !== "1")) { return; }
+        if (p.get("intro") === "0" || animationsReduites || (vue && p.get("intro") !== "1")) { return; }
         h.classList.add("intro-en-cours");
         window.__cvIntroSecours = window.setTimeout(function () { h.classList.remove("intro-en-cours"); }, 15000);
       } catch (e) {}
@@ -92,28 +104,122 @@
     </div>
   </div>
 
-  <!-- Réglages d'affichage : thème et mode lecture -->
-  <div class="reglages" role="group" aria-label="Réglages d'affichage">
-    <button type="button" class="bascule" id="btn-theme" aria-pressed="false" title="Basculer entre le thème nuit et le thème jour">
-      <svg class="bascule__icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-        <rect x="6" y="6" width="4" height="4"/>
-        <rect x="7" y="1" width="2" height="3"/>
-        <rect x="7" y="12" width="2" height="3"/>
-        <rect x="1" y="7" width="3" height="2"/>
-        <rect x="12" y="7" width="3" height="2"/>
-        <rect x="3" y="2" width="2" height="2"/><rect x="11" y="2" width="2" height="2"/>
-        <rect x="3" y="12" width="2" height="2"/><rect x="11" y="12" width="2" height="2"/>
-      </svg>
-      <span>Jour</span>
-    </button>
-    <button type="button" class="bascule" id="btn-lecture" aria-pressed="false" title="Activer ou désactiver le mode lecture Parchemin, sans 3D ni animation">
-      <svg class="bascule__icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-        <rect x="2" y="2" width="5" height="12"/>
-        <rect x="9" y="2" width="5" height="12"/>
-        <rect class="ac" x="7" y="3" width="2" height="11"/>
-      </svg>
-      <span>Parchemin</span>
-    </button>
+  <!-- Réglages d'affichage : thème, mode lecture et menu d'accessibilité -->
+  <div class="reglages">
+    <div class="reglages__barre" role="group" aria-label="Réglages d'affichage">
+      <button type="button" class="bascule" id="btn-theme" aria-pressed="false" title="Basculer entre le thème nuit et le thème jour">
+        <svg class="bascule__icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <rect x="6" y="6" width="4" height="4"/>
+          <rect x="7" y="1" width="2" height="3"/>
+          <rect x="7" y="12" width="2" height="3"/>
+          <rect x="1" y="7" width="3" height="2"/>
+          <rect x="12" y="7" width="3" height="2"/>
+          <rect x="3" y="2" width="2" height="2"/><rect x="11" y="2" width="2" height="2"/>
+          <rect x="3" y="12" width="2" height="2"/><rect x="11" y="12" width="2" height="2"/>
+        </svg>
+        <span>Jour</span>
+      </button>
+      <button type="button" class="bascule" id="btn-lecture" aria-pressed="false" title="Activer ou désactiver le mode lecture Parchemin, sans 3D ni animation">
+        <svg class="bascule__icone" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <rect x="2" y="2" width="5" height="12"/>
+          <rect x="9" y="2" width="5" height="12"/>
+          <rect class="ac" x="7" y="3" width="2" height="11"/>
+        </svg>
+        <span>Parchemin</span>
+      </button>
+      <button type="button" class="bascule bascule--a11y" id="btn-a11y" aria-expanded="false" aria-controls="panneau-a11y" aria-haspopup="dialog" aria-label="Menu d'accessibilité" title="Ouvrir le menu d'accessibilité">
+        <span class="bascule__symbole" aria-hidden="true">♿&#xFE0E;</span>
+      </button>
+    </div>
+
+    <section class="a11y" id="panneau-a11y" role="dialog" aria-modal="false" aria-labelledby="a11y-titre" hidden>
+      <div class="a11y__entete">
+        <p class="a11y__titre" id="a11y-titre"><span aria-hidden="true">♿&#xFE0E;</span> Accessibilité</p>
+        <button type="button" class="a11y__fermer" id="a11y-fermer" aria-label="Fermer le menu d'accessibilité" title="Fermer">✕</button>
+      </div>
+      <p class="a11y__intro">Réglages enregistrés sur cet appareil. Chaque état est indiqué par un texte et une icône, jamais par la couleur seule.</p>
+
+      <fieldset class="a11y__bloc">
+        <legend>Mouvement et confort</legend>
+        <label class="a11y__bascule-ligne" for="opt-confort-moteur">
+          <input class="a11y__case" type="checkbox" id="opt-confort-moteur">
+          <span class="a11y__piste" aria-hidden="true"></span>
+          <span class="a11y__bascule-txt">
+            <strong>Confort moteur (tremblements) <span class="a11y__etat" id="etat-confort-moteur">✕ Désactivé</span></strong>
+            <span class="a11y__aide">Zones cliquables de 52 px minimum, boutons plus espacés, aucun mouvement au survol, focus clavier très épais.</span>
+          </span>
+        </label>
+        <label class="a11y__bascule-ligne" for="opt-animations">
+          <input class="a11y__case" type="checkbox" id="opt-animations">
+          <span class="a11y__piste" aria-hidden="true"></span>
+          <span class="a11y__bascule-txt">
+            <strong>Réduire les animations <span class="a11y__etat" id="etat-animations">✕ Désactivé</span></strong>
+            <span class="a11y__aide">Coupe transitions, défilement fluide et intro&nbsp;; suit aussi le réglage «&nbsp;mouvement réduit&nbsp;» du système.</span>
+          </span>
+        </label>
+      </fieldset>
+
+      <fieldset class="a11y__bloc">
+        <legend>Couleurs et contraste</legend>
+        <p class="a11y__aide">Chaque profil est nommé et accompagné d'une icône et d'un texte « Actif ».</p>
+        <div class="a11y__options">
+          <label class="a11y__option a11y__option--normal est-choisie">
+            <input class="a11y__radio" type="radio" name="palette" value="normal" checked>
+            <span class="a11y__option-boite">
+              <span class="a11y__option-icone" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="8"/><circle class="vide" cx="12" cy="12" r="3"/></svg></span>
+              <span class="a11y__option-txt"><strong>Normal</strong><span class="a11y__aide">Couleurs d'origine du CV</span></span>
+              <span class="a11y__coche" aria-hidden="true">✓ Actif</span>
+            </span>
+          </label>
+          <label class="a11y__option a11y__option--rv">
+            <input class="a11y__radio" type="radio" name="palette" value="rouge-vert">
+            <span class="a11y__option-boite">
+              <span class="a11y__option-icone" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle class="c1" cx="9" cy="12" r="6"/><circle class="c2" cx="15" cy="12" r="6"/></svg></span>
+              <span class="a11y__option-txt"><strong>Daltonien rouge-vert</strong><span class="a11y__aide">Palette bleu et orange, sans rouge ni vert</span></span>
+              <span class="a11y__coche" aria-hidden="true">✓ Actif</span>
+            </span>
+          </label>
+          <label class="a11y__option a11y__option--bj">
+            <input class="a11y__radio" type="radio" name="palette" value="bleu-jaune">
+            <span class="a11y__option-boite">
+              <span class="a11y__option-icone" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect class="c1" x="3" y="5" width="9" height="14" rx="2"/><rect class="c2" x="12" y="5" width="9" height="14" rx="2"/></svg></span>
+              <span class="a11y__option-txt"><strong>Daltonien bleu-jaune</strong><span class="a11y__aide">Palette magenta et turquoise, sans bleu ni jaune</span></span>
+              <span class="a11y__coche" aria-hidden="true">✓ Actif</span>
+            </span>
+          </label>
+          <label class="a11y__option a11y__option--hc">
+            <input class="a11y__radio" type="radio" name="palette" value="contraste">
+            <span class="a11y__option-boite">
+              <span class="a11y__option-icone" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect class="c1" x="3" y="3" width="18" height="18" rx="2"/><path class="c2" d="M5 19 L19 5 L19 19 Z"/></svg></span>
+              <span class="a11y__option-txt"><strong>Contraste élevé</strong><span class="a11y__aide">Noir et blanc, accents jaunes, contraste maximal</span></span>
+              <span class="a11y__coche" aria-hidden="true">✓ Actif</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="a11y__bloc">
+        <legend>Texte et lecture</legend>
+        <div class="a11y__taille" role="group" aria-labelledby="a11y-taille-titre">
+          <p class="a11y__sous-titre" id="a11y-taille-titre">Taille du texte <output class="a11y__valeur" id="valeur-taille" aria-live="polite">100 %</output></p>
+          <div class="a11y__taille-btns">
+            <button type="button" class="a11y__btn-taille" id="taille-moins" aria-label="A− : réduire la taille du texte">A−</button>
+            <button type="button" class="a11y__btn-taille" id="taille-defaut" aria-label="A : taille du texte par défaut (100 %)">A</button>
+            <button type="button" class="a11y__btn-taille" id="taille-plus" aria-label="A+ : agrandir la taille du texte">A+</button>
+          </div>
+        </div>
+        <label class="a11y__bascule-ligne" for="opt-espacement">
+          <input class="a11y__case" type="checkbox" id="opt-espacement">
+          <span class="a11y__piste" aria-hidden="true"></span>
+          <span class="a11y__bascule-txt">
+            <strong>Espacement confort dyslexie <span class="a11y__etat" id="etat-espacement">✕ Désactivé</span></strong>
+            <span class="a11y__aide">Lignes plus aérées, lettres et mots plus espacés, paragraphes mieux séparés.</span>
+          </span>
+        </label>
+      </fieldset>
+
+      <button type="button" class="a11y__reset" id="a11y-reinitialiser">Réinitialiser les réglages d'accessibilité</button>
+    </section>
   </div>
 
   <header class="hero" id="haut">

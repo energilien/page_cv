@@ -2415,6 +2415,7 @@
     etat.raf = 0;
     libererPage();
     window.removeEventListener("keydown", surTouche, true);
+    window.removeEventListener("cv:animations-reduites", surAnim);
     if (mqReduit) {
       if (mqReduit.removeEventListener) { mqReduit.removeEventListener("change", surPref); }
       else if (mqReduit.removeListener) { mqReduit.removeListener(surPref); }
@@ -2442,8 +2443,13 @@
     etat.dernier = null;
   }
   function surPref() {
-    if (mqReduit && mqReduit.matches) { terminer(true); }
+    if (mqReduit && mqReduit.matches && !html.classList.contains("anim-off")) { terminer(true); }
   }
+  function surAnim(e) {
+    if (e && e.detail) { terminer(true); }
+  }
+  window.__cvIntroArreter = function (immediat) { terminer(immediat !== false); };
+  window.addEventListener("cv:animations-reduites", surAnim);
   function tic(maintenant) {
     if (etat.fini) { return; }
     if (etat.dernier === null) { etat.dernier = maintenant; }
@@ -2476,7 +2482,7 @@
     if (mqReduit.addEventListener) { mqReduit.addEventListener("change", surPref); }
     else if (mqReduit.addListener) { mqReduit.addListener(surPref); }
   }
-  if (mqReduit && mqReduit.matches) { terminer(true); return; }
+  if (mqReduit && mqReduit.matches && !html.classList.contains("anim-off")) { terminer(true); return; }
 
   try { btnPasser.focus({ preventScroll: true }); } catch (e) { try { btnPasser.focus(); } catch (e2) {} }
   majLegende(0);

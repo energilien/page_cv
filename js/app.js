@@ -21,6 +21,9 @@
     },
     ecrire: function (cle, valeur) {
       try { window.localStorage.setItem(cle, valeur); } catch (e) { /* ignoré */ }
+    },
+    supprimer: function (cle) {
+      try { window.localStorage.removeItem(cle); } catch (e) { /* ignoré */ }
     }
   };
 
@@ -52,6 +55,22 @@
       return reduit.matches;
     })(),
     moteur: "css3d",
+    palette: (function () {
+      var p = stockage.lire("cv-palette");
+      return /^(normal|rouge-vert|bleu-jaune|contraste)$/.test(p || "") ? p : "normal";
+    })(),
+    confortMoteur: stockage.lire("cv-confort-moteur") === "1",
+    animationsReduites: (function () {
+      var m = stockage.lire("cv-animations-reduites");
+      if (m === "1") { return true; }
+      if (m === "0") { return false; }
+      return Boolean(reduit.matches);
+    })(),
+    taille: (function () {
+      var n = parseInt(stockage.lire("cv-taille-texte"), 10);
+      return (n >= 0 && n <= 4) ? n : 1;
+    })(),
+    espacement: stockage.lire("cv-espacement-confort") === "1",
     zone: null,
     cible: null,
     preference: null,
@@ -75,8 +94,106 @@
   var annonce = $("annonce");
   var COULEURS = { nuit: "#0c0a1c", jour: "#bfe2f7" };
 
+  /* --- Menu d'accessibilité : éléments --------------------------------------- */
+  var panneauA11y = $("panneau-a11y");
+  var btnA11y = $("btn-a11y");
+  var btnFermerA11y = $("a11y-fermer");
+  var optConfort = $("opt-confort-moteur");
+  var optAnimations = $("opt-animations");
+  var optEspacement = $("opt-espacement");
+  var radiosPalette = Array.prototype.slice.call(document.querySelectorAll('input[name="palette"]'));
+  var optionsPalette = Array.prototype.slice.call(document.querySelectorAll(".a11y__option"));
+  var btnTailleMoins = $("taille-moins");
+  var btnTailleDefaut = $("taille-defaut");
+  var btnTaillePlus = $("taille-plus");
+  var valeurTaille = $("valeur-taille");
+  var etatsA11y = {
+    confort: $("etat-confort-moteur"),
+    animations: $("etat-animations"),
+    espacement: $("etat-espacement")
+  };
+  var TAILLES = [93.75, 100, 112.5, 125, 140];
+  var PALETTES = {
+    "normal": "Normal",
+    "rouge-vert": "Daltonien rouge-vert, palette bleu et orange",
+    "bleu-jaune": "Daltonien bleu-jaune, palette magenta et turquoise",
+    "contraste": "Contraste élevé, noir blanc et jaune"
+  };
+
   function message(texte) {
     if (annonce) { annonce.textContent = texte; }
+  }
+
+  function libelleTaille(n) {
+    return String(Math.round(TAILLES[n] * 100) / 100).replace(".", ",") + " %";
+  }
+
+  function texteEtat(actif) {
+    return actif ? "✓ Activé" : "✕ Désactivé";
+  }
+
+  function appliquerPalette(palette, avecAnnonce) {
+    if (!PALETTES[palette]) { palette = "normal"; }
+    etat.palette = palette;
+    html.setAttribute("data-palette", palette);
+    radiosPalette.forEach(function (radio) { radio.checked = radio.value === palette; });
+    optionsPalette.forEach(function (option) {
+      var radio = option.querySelector('input[name="palette"]');
+      option.classList.toggle("est-choisie", Boolean(radio && radio.value === palette));
+    });
+    if (avecAnnonce) { message("Palette de couleurs : " + PALETTES[palette] + "."); }
+  }
+
+  function appliquerConfort(actif, avecAnnonce) {
+    etat.confortMoteur = Boolean(actif);
+    html.classList.toggle("confort-moteur", etat.confortMoteur);
+    if (optConfort) { optConfort.checked = etat.confortMoteur; }
+    if (etatsA11y.confort) { etatsA11y.confort.textContent = texteEtat(etat.confortMoteur); }
+    if (avecAnnonce) {
+      message(etat.confortMoteur
+        ? "Confort moteur activé : cibles agrandies à 52 pixels, boutons espacés, focus renforcé, aucun mouvement au survol."
+        : "Confort moteur désactivé.");
+    }
+  }
+
+  function appliquerAnimations(actif, avecAnnonce) {
+    etat.animationsReduites = Boolean(actif);
+    html.classList.toggle("animations-reduites", etat.animationsReduites);
+    html.classList.toggle("anim-off", !etat.animationsReduites);
+    if (optAnimations) { optAnimations.checked = etat.animationsReduites; }
+    if (etatsA11y.animations) { etatsA11y.animations.textContent = texteEtat(etat.animationsReduites); }
+    try {
+      window.dispatchEvent(new CustomEvent("cv:animations-reduites", { detail: etat.animationsReduites }));
+    } catch (e) { /* navigateur sans CustomEvent */ }
+    if (etat.animationsReduites && typeof window.__cvIntroArreter === "function") {
+      window.__cvIntroArreter(true);
+    }
+    if (avecAnnonce) {
+      message(etat.animationsReduites ? "Animations réduites activées." : "Animations réduites désactivées.");
+    }
+  }
+
+  function appliquerTaille(n, avecAnnonce) {
+    n = Math.max(0, Math.min(4, parseInt(n, 10) || 0));
+    etat.taille = n;
+    html.setAttribute("data-taille", String(n));
+    if (valeurTaille) { valeurTaille.textContent = libelleTaille(n); }
+    if (btnTailleMoins) { btnTailleMoins.disabled = n <= 0; }
+    if (btnTaillePlus) { btnTaillePlus.disabled = n >= 4; }
+    if (panneauOuvert()) { positionnerPanneau(); }
+    if (avecAnnonce) { message("Taille du texte : " + libelleTaille(n) + "."); }
+  }
+
+  function appliquerEspacement(actif, avecAnnonce) {
+    etat.espacement = Boolean(actif);
+    html.classList.toggle("espacement-confort", etat.espacement);
+    if (optEspacement) { optEspacement.checked = etat.espacement; }
+    if (etatsA11y.espacement) { etatsA11y.espacement.textContent = texteEtat(etat.espacement); }
+    if (avecAnnonce) {
+      message(etat.espacement
+        ? "Espacement confort dyslexie activé : lignes, lettres et mots plus espacés."
+        : "Espacement confort dyslexie désactivé.");
+    }
   }
 
   /* --- Thème jour / nuit ------------------------------------------------------ */
@@ -333,8 +450,61 @@
     }
   }
 
+  /* --- Menu d'accessibilité : ouverture, fermeture, réinitialisation --------- */
+  function panneauOuvert() {
+    return Boolean(panneauA11y && !panneauA11y.hidden);
+  }
+
+  /* Place le panneau fixe juste sous la barre de réglages, quelle que soit sa
+     hauteur (retour à la ligne sur mobile, texte agrandi) : il reste dans l'écran. */
+  function positionnerPanneau() {
+    if (!panneauA11y) { return; }
+    var barre = document.querySelector(".reglages__barre");
+    if (!barre) { return; }
+    var r = barre.getBoundingClientRect();
+    var marge = 8;
+    var haut = Math.max(marge, Math.round(r.bottom + marge));
+    var droite = Math.max(marge, Math.round(window.innerWidth - r.right));
+    panneauA11y.style.setProperty("--a11y-top", haut + "px");
+    panneauA11y.style.setProperty("--a11y-right", droite + "px");
+  }
+
+  function ouvrirPanneau() {
+    if (!panneauA11y) { return; }
+    positionnerPanneau();
+    panneauA11y.hidden = false;
+    if (btnA11y) { btnA11y.setAttribute("aria-expanded", "true"); }
+  }
+
+  function fermerPanneau(rendreFocus) {
+    if (!panneauA11y || panneauA11y.hidden) { return; }
+    panneauA11y.hidden = true;
+    if (btnA11y) {
+      btnA11y.setAttribute("aria-expanded", "false");
+      if (rendreFocus) {
+        try { btnA11y.focus(); } catch (e) { /* ignoré */ }
+      }
+    }
+  }
+
+  function reinitialiserA11y() {
+    ["cv-palette", "cv-confort-moteur", "cv-animations-reduites", "cv-taille-texte", "cv-espacement-confort"]
+      .forEach(function (cle) { stockage.supprimer(cle); });
+    appliquerPalette("normal", false);
+    appliquerConfort(false, false);
+    appliquerTaille(1, false);
+    appliquerEspacement(false, false);
+    appliquerAnimations(Boolean(reduit.matches), false);
+    message("Réglages d'accessibilité réinitialisés.");
+  }
+
   /* --- Démarrage ------------------------------------------------------------- */
   function initialiser() {
+    appliquerPalette(etat.palette, false);
+    appliquerConfort(etat.confortMoteur, false);
+    appliquerTaille(etat.taille, false);
+    appliquerEspacement(etat.espacement, false);
+    appliquerAnimations(etat.animationsReduites, false);
     appliquerTheme(etat.theme, "");
     appliquerLecture(etat.lecture, false);
     majProgression();
@@ -362,6 +532,81 @@
       });
     }
 
+    /* --- Menu d'accessibilité : bouton ♿ et panneau -------------------------- */
+    if (btnA11y) {
+      btnA11y.addEventListener("click", function () {
+        if (panneauOuvert()) {
+          fermerPanneau(false);
+        } else {
+          ouvrirPanneau();
+        }
+      });
+    }
+    if (btnFermerA11y) {
+      btnFermerA11y.addEventListener("click", function () { fermerPanneau(true); });
+    }
+    document.addEventListener("keydown", function (e) {
+      if ((e.key === "Escape" || e.key === "Esc") && panneauOuvert()) {
+        e.preventDefault();
+        fermerPanneau(true);
+      }
+    });
+    document.addEventListener("click", function (e) {
+      if (!panneauOuvert()) { return; }
+      var conteneur = document.querySelector(".reglages");
+      if (conteneur && e.target && !conteneur.contains(e.target)) { fermerPanneau(false); }
+    });
+
+    if (optConfort) {
+      optConfort.addEventListener("change", function () {
+        stockage.ecrire("cv-confort-moteur", optConfort.checked ? "1" : "0");
+        appliquerConfort(optConfort.checked, true);
+      });
+    }
+    if (optAnimations) {
+      optAnimations.addEventListener("change", function () {
+        stockage.ecrire("cv-animations-reduites", optAnimations.checked ? "1" : "0");
+        appliquerAnimations(optAnimations.checked, true);
+      });
+    }
+    if (optEspacement) {
+      optEspacement.addEventListener("change", function () {
+        stockage.ecrire("cv-espacement-confort", optEspacement.checked ? "1" : "0");
+        appliquerEspacement(optEspacement.checked, true);
+      });
+    }
+    radiosPalette.forEach(function (radio) {
+      radio.addEventListener("change", function () {
+        if (!radio.checked) { return; }
+        stockage.ecrire("cv-palette", radio.value);
+        appliquerPalette(radio.value, true);
+      });
+    });
+    if (btnTailleMoins) {
+      btnTailleMoins.addEventListener("click", function () {
+        if (etat.taille <= 0) { return; }
+        var n = etat.taille - 1;
+        stockage.ecrire("cv-taille-texte", String(n));
+        appliquerTaille(n, true);
+      });
+    }
+    if (btnTailleDefaut) {
+      btnTailleDefaut.addEventListener("click", function () {
+        stockage.ecrire("cv-taille-texte", "1");
+        appliquerTaille(1, true);
+      });
+    }
+    if (btnTaillePlus) {
+      btnTaillePlus.addEventListener("click", function () {
+        if (etat.taille >= 4) { return; }
+        var n = etat.taille + 1;
+        stockage.ecrire("cv-taille-texte", String(n));
+        appliquerTaille(n, true);
+      });
+    }
+    var btnReinit = $("a11y-reinitialiser");
+    if (btnReinit) { btnReinit.addEventListener("click", reinitialiserA11y); }
+
     /* Épée / bouclier : le choix cliqué reste actif tant qu'on est dans la forge */
     objets.forEach(function (lien) {
       lien.addEventListener("click", function () {
@@ -383,6 +628,13 @@
           appliquerLecture(true, true);
         }
       });
+      reduit.addEventListener("change", function (e) {
+        if (e.matches) {
+          appliquerAnimations(true, true);
+        } else if (stockage.lire("cv-animations-reduites") === null) {
+          appliquerAnimations(false, false);
+        }
+      });
     }
 
     if ("IntersectionObserver" in window && scene) {
@@ -396,6 +648,9 @@
 
     window.addEventListener("scroll", surDefilement, { passive: true });
     window.addEventListener("resize", surRedimensionnement, { passive: true });
+    window.addEventListener("resize", function () {
+      if (panneauOuvert()) { positionnerPanneau(); }
+    }, { passive: true });
 
     etat.pret = true;
     majActif();

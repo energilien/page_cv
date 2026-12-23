@@ -88,6 +88,47 @@ et « BAM ! » le CV apparaît. Elle se saute à tout moment et ne s'affiche jam
 - Activé **automatiquement** si `prefers-reduced-motion: reduce` (et si l'utilisateur n'a pas déjà
   exprimé un choix explicite).
 
+### Menu d'accessibilité (bouton ♿)
+
+- **Ouverture** : bouton ♿ en haut à droite, à côté de « Jour » et « Parchemin ». Il ouvre un panneau
+  `role="dialog"` non modal (`aria-expanded`, `aria-controls="panneau-a11y"`, `aria-labelledby`),
+  refermable par le bouton ✕, la touche **Échap** ou un clic à l'extérieur ; le focus revient alors sur
+  le bouton ♿. Tout le panneau est utilisable au clavier (Tab / Entrée / Espace), avec des champs
+  natifs (`fieldset`/`legend`, cases à cocher, boutons radio, boutons).
+- **Confort moteur (tremblements)** : cibles cliquables autonomes de **52 px minimum** (boutons de
+  réglage, sommaire, HUD, bascules, options, boutons du panneau, liens du pied de page), espacement
+  accru entre boutons, transitions et mouvements au survol supprimés (`transform: none`), contour de
+  focus `:focus-visible` porté à **6 px** avec décalage de 4 px.
+- **Couleurs et contraste** : 4 profils en boutons radio, chacun avec icône, texte et pastille
+  « ✓ Actif » — l'état n'est jamais porté par la couleur seule :
+  - **Normal** : palette d'origine (Nuit / Jour / Parchemin) ;
+  - **Daltonien rouge-vert** : bleu et orange (sans rouge ni vert), image d'en-tête et chevalier teintés
+    en bleu par filtre CSS ;
+  - **Daltonien bleu-jaune** : magenta et turquoise (sans bleu ni jaune), image d'en-tête et chevalier
+    teintés en magenta, astre du décor en magenta ;
+  - **Contraste élevé** : noir, blanc et jaune (`#000`, `#fff`, `#ffe600`), image d'en-tête remplacée par
+    un fond noir uni.
+  Les profils se composent avec les thèmes Nuit / Jour et le mode Parchemin (12 combinaisons vérifiées,
+  voir § 7).
+- **Réduire les animations** : coupe transitions, animations, défilement fluide et intro ; la case est
+  cochée et l'effet appliqué automatiquement avec `prefers-reduced-motion: reduce`, y compris si la
+  préférence système change en cours de visite. Décocher explicitement mémorise `0` et outrepasse la
+  préférence système aux visites suivantes ; la réinitialisation du menu rend la main à
+  `prefers-reduced-motion`.
+- **Texte** : taille en 5 crans (A− / A / A+) : **93,75 %**, 100 %, 112,5 %, 125 %, **140 %** — la
+  taille racine passe de 15 px à 22,4 px (corps de texte de 15,9 px à 23,8 px), les tailles de police
+  étant exprimées en `rem`/`em` ; et **espacement confort dyslexie** : interligne 1,85, espacement des lettres
+  0,035 em, espacement des mots 0,12 em, paragraphes mieux séparés.
+- **Réinitialiser** : efface les cinq clés d'accessibilité et rétablit les valeurs par défaut (en
+  respectant `prefers-reduced-motion`).
+- **Mémorisation** (`localStorage`, tolérant à un stockage indisponible) : `cv-palette`,
+  `cv-confort-moteur`, `cv-animations-reduites`, `cv-taille-texte` (0 à 4), `cv-espacement-confort`.
+  Les classes et attributs (`data-palette`, `data-taille`, `confort-moteur`, `animations-reduites`,
+  `espacement-confort`) sont posés dans le `<head>` avant le premier rendu (aucun flash), puis
+  synchronisés par `js/app.js`. Chaque changement est annoncé dans `#annonce` (`aria-live="polite"`).
+- **Sans JavaScript** : le panneau reste masqué (`hidden`) et le CV s'affiche normalement ; les styles
+  `prefers-reduced-motion` et d'impression restent actifs.
+
 ### Chevalier et progression
 
 - **Chevalier voxel en CSS 3D** : 19 cubes (tête, casque, armure, cape, épée, bouclier) générés par
@@ -100,12 +141,16 @@ et « BAM ! » le CV apparaît. Elle se saute à tout moment et ne s'affiche jam
 
 ### Accessibilité et UX
 
-- Mobile-first, **zéro défilement horizontal** (vérifié à 390 px et 1440 px).
+- Mobile-first, **zéro défilement horizontal** (vérifié à 390 px et 1440 px, ainsi qu'à 320 px et
+  1024 px avec texte à 140 %, confort moteur, espacement et contraste élevé).
 - Police de base 17 px (≥ 16 px), polices système uniquement (aucune police web à télécharger).
-- Contrastes WCAG AA vérifiés par script pour les 3 thèmes (voir § 7).
-- Focus visibles (contour 3 px + décalage), lien d'évitement « Aller au contenu principal », cibles
-  cliquables de 44 px minimum, textes de liens explicites, infobulles des badges au survol **et** au
-  focus clavier.
+- Contrastes WCAG AA vérifiés par script pour les **12 combinaisons** (4 palettes × Nuit / Jour /
+  Parchemin) : texte ≥ 4,5:1, repères graphiques ≥ 3:1 (détail au § 7).
+- Menu d'accessibilité ♿ complet (voir ci-dessus) : confort moteur, palettes daltonisme et contraste
+  élevé, animations réduites, taille du texte et espacement dyslexie, mémorisés dans `localStorage`.
+- Focus visibles (contour 3 px + décalage, 6 px en confort moteur), lien d'évitement « Aller au contenu
+  principal », cibles cliquables de 44 px minimum (52 px en confort moteur), textes de liens explicites,
+  infobulles des badges au survol **et** au focus clavier.
 - Décor `aria-hidden="true"`, icônes `aria-hidden`, image d'en-tête décorative `alt=""`.
 - `@media print` : version papier noir et blanc, décor et HUD masqués, URL des liens externes affichées.
 
@@ -126,9 +171,9 @@ et « BAM ! » le CV apparaît. Elle se saute à tout moment et ne s'affiche jam
   cache par le navigateur, et elle n'ajoute aucune requête tierce.
 - Images **WebP** générées en 3 largeurs (`srcset`/`sizes`, `width`/`height` pour éviter les
   décalages de mise en page, `fetchpriority="high"` sur l'image d'en-tête).
-- Inventaire initial (fichiers non compressés, avant l'intro) : HTML ≈ 23 Ko, CSS ≈ 34 Ko, JS ≈ 16 Ko,
-  images 7–11 Ko chacune, favicon 0,9 Ko ; avec l'intro : HTML ≈ 25 Ko, CSS ≈ 38 Ko, `app.js` ≈ 15 Ko,
-  `intro.js` ≈ 109 Ko (≈ 28 Ko gzip).
+- Inventaire actuel (fichiers non compressés, avec le menu d'accessibilité) : HTML ≈ 32,4 Ko
+  (≈ 8 Ko gzip), CSS ≈ 59,4 Ko (≈ 13 Ko gzip), `app.js` ≈ 25,2 Ko (≈ 7 Ko gzip), `intro.js`
+  ≈ 109,5 Ko (≈ 28 Ko gzip), images 7–11 Ko chacune, favicon 0,9 Ko.
 
 ## 4. Architecture des fichiers
 
@@ -136,9 +181,11 @@ et « BAM ! » le CV apparaît. Elle se saute à tout moment et ne s'affiche jam
 page_cv/
 ├─ index.html            Page unique, sémantique, sans script bloquant
 ├─ css/
-│  └─ style.css          Jetons de thème, mobile-first, rail + chevalier, mode lecture, impression
+│  └─ style.css          Jetons de thème, mobile-first, rail + chevalier, mode lecture, palettes
+│                        daltonisme/contraste, menu d'accessibilité, impression
 ├─ js/
-│  ├─ app.js             IIFE stricte, chargée avec defer : thèmes, HUD, moteurs, chevalier CSS 3D
+│  ├─ app.js             IIFE stricte, chargée avec defer : thèmes, HUD, moteurs, chevalier CSS 3D,
+│  │                     menu d'accessibilité
 │  └─ intro.js           IIFE stricte, chargée avec defer : cinématique Canvas 2D vectorielle, focus/inert
 ├─ img/
 │  ├─ chateau-nuit-320.webp / 640 / 960   Image d'en-tête, thème nuit
@@ -197,16 +244,20 @@ contraste WCAG) et Microsoft Edge piloté par Playwright :
 | Hiérarchie des titres | 1 `<h1>`, 6 `<h2>` (dont le titre `sr-only` de l'intro), 14 `<h3>`, 2 `<h4>` ; aucun niveau sauté |
 | `id` uniques / ancres internes / ressources locales | 0 doublon, 0 ancre cassée, 0 fichier manquant |
 | Données sensibles dans `index.html` | Aucune (ni téléphone, ni adresse, ni e-mail) |
-| Contrastes WCAG (30 paires de couleurs par thème : texte, cartes, boutons, zone contact, pied, rail) | Nuit : minimum **7,79:1** — Jour : minimum **5,19:1** — Parchemin : minimum **5,19:1** (seuil AA 4,5:1) |
-| Texte de l'en-tête sur image + voile de contraste | Nuit ≥ 13,4:1 — Jour ≥ 7,7:1 (pire cas du voile) |
-| Défilement horizontal (390×844 et 1440×900) | Aucun (`scrollWidth = innerWidth`, aucun élément débordant) |
+| Contrastes WCAG (12 combinaisons : 4 palettes × Nuit / Jour / Parchemin ; 48 à 84 paires selon le mode : textes, cartes, boutons, liens, accents, contact, pied, rail, voile de l'en-tête, pastilles du sommaire, focus, bordures de contrôle) | **Texte** (seuil 4,5:1) — Normal : 7,79:1 (nuit), 5,19:1 (jour), 5,81:1 (parchemin) · Rouge-vert : 6,62 / 6,59 / 6,59 · Bleu-jaune : 7,12 / 5,78 / 5,78 · Contraste élevé : 16,57:1 partout. **Repères non textuels** (seuil 3:1) : minimum 3,49:1. 0 paire sous seuil |
+| Texte de l'en-tête sur image + voile et pastilles du sommaire | Pire cas confondu : Nuit ≥ 7,79:1 — Jour ≥ 5,19:1 (palette normale) ; aucun texte sous 4,5:1 dans les 12 combinaisons |
+| Défilement horizontal (390×844, 320×568, 1024×600, 1440×900 ; réglage extrême : texte 140 % + confort moteur + espacement + contraste élevé, panneau ouvert et fermé) | Aucun (`scrollWidth = innerWidth`) ; panneau entièrement dans l'écran et bouton « Réinitialiser » atteignable |
 | Erreurs / avertissements console | 0 |
 | Clavier | 1er `Tab` → lien d'évitement ; focus visibles ; badges atteignables |
 | Pause des animations | `data-actif="non"` quand l'onglet est caché, `oui` au retour |
-| `prefers-reduced-motion: reduce` | Mode Parchemin + moteur `statique` activés automatiquement |
+| `prefers-reduced-motion: reduce` | Case « Réduire les animations » cochée + classe `animations-reduites`, mode Parchemin + moteur `statique` activés automatiquement, intro jamais lancée (même avec `?intro=1`) ; changement système dynamique suivi ; choix explicite « 0 » respecté après rechargement |
 | Appareil limité (`deviceMemory = 2`) | Moteur `parallax` choisi automatiquement |
-| Persistance des réglages | Thème, mode Parchemin et image d'en-tête correctement restaurés après rechargement |
-| Poids initial | 6 requêtes (dont `intro.js` ≈ 109 Ko brut / ≈ 28 Ko gzip), HTML + CSS + JS + 1 WebP + favicon |
+| Persistance des réglages | Thème, mode Parchemin, image d'en-tête et 5 réglages d'accessibilité (palette, confort moteur, animations, taille, espacement) restaurés après rechargement ; réinitialisation fonctionnelle |
+| Poids initial | 6 requêtes ; HTML ≈ 32,4 Ko (≈ 8 Ko gzip), CSS ≈ 59,4 Ko (≈ 13 Ko gzip), `app.js` ≈ 25,2 Ko (≈ 7 Ko gzip), `intro.js` ≈ 109,5 Ko (≈ 28 Ko gzip), 1 WebP (7–11 Ko) + favicon 0,9 Ko |
+| Menu ♿ — audit fonctionnel, clavier, ARIA | **54 vérifications Playwright OK, 0 échec** (Edge) : bouton ♿ en haut à droite (`aria-label`, `aria-expanded`, `aria-controls`, `aria-haspopup`), panneau `role="dialog"` nommé, Entrée ouvre, Tab entre dans le panneau puis traverse les réglages, Échap referme et rend le focus au bouton ♿, clic extérieur, annonces `aria-live`, 0 erreur / avertissement console |
+| Menu ♿ — réglages et états | Confort moteur, animations réduites, espacement, 4 palettes (icône + texte + pastille « ✓ Actif »), taille 5 crans (93,75 % → 140 %), réinitialisation, 5 clés `localStorage` ; persistance vérifiée après rechargement |
+| Menu ♿ — confort moteur | Cibles autonomes ≥ 52 px (bouton ♿ 52×52, bascules, options, boutons du panneau, sommaire, HUD, pied de page), transitions 0 s, aucun `transform` au survol, focus `:focus-visible` 6 px |
+| Menu ♿ — extrêmes et sans JS | Texte 140 % + confort + espacement + contraste à 390×844, 320×568, 1024×600 et 1440×900 : panneau fixe sous la barre, entièrement dans l'écran, défilable ; sans JS : panneau caché (`hidden`), CV et intro lisibles |
 | Intro — déroulé complet | 44 vérifications Playwright OK (horloge rAF simulée) : légendes, BAM visible à 9,5 s, sortie après 10 s |
 | Intro — accession | `?intro=1` rejoue, `?intro=0` et 2e visite sans paramètre ne la jouent pas, `sessionStorage` = `1` après passage |
 | Intro — clavier et focus | focus initial + Tab/Maj+Tab piégés sur « Passer », Échap et clic ferment l'intro, focus rendu à `#contenu`, `inert` et `aria-hidden` libérés |
@@ -244,19 +295,22 @@ contraste WCAG) et Microsoft Edge piloté par Playwright :
 | Lecture | — | — | Mode **Parchemin** (lecture rapide sans 3D), automatique avec `prefers-reduced-motion` |
 | Fallback | — | — | Moteurs `parallax` (sprite SVG 2D, détection appareil/connexion limités) et `statique`, surcharge `?moteur=` |
 | HUD | — | — | Jauge de quête 0–100 % (`progressbar`), 6 badges pixel cliquables avec `aria-current`, infobulles |
-| JavaScript | 53 lignes : année + sommaire actif | 71 lignes | ≈ 400 lignes : thèmes, lecture, moteurs, construction du chevalier, pause, progression, préférences (`localStorage`) |
+| JavaScript | 53 lignes : année + sommaire actif | 71 lignes | `app.js` ≈ 660 lignes : thèmes, lecture, moteurs, construction du chevalier, pause, progression, préférences et menu d'accessibilité (`localStorage`) ; `intro.js` ≈ 2 490 lignes |
 | Intro | — | — | Cinématique Canvas 2D vectorielle (~10 s, ≈ 2 500 lignes, 0 image) : chevalier, calèche, dragon, rouleau, « BAM ! » ; bouton + Échap, `?intro=0/1`, `prefers-reduced-motion`, sans JS |
 | Images | Aucune | 2 PNG (27 Ko) | 6 WebP (7–11 Ko) + favicon 32×32 (0,9 Ko), `srcset`/`sizes` |
-| Accessibilité | Base (skip link, focus) | À revoir | Contrastes AA scriptés (min. 5,19:1), cibles 44 px, pause animations, annonces vocales, impression |
+| Accessibilité | Base (skip link, focus) | À revoir | Contrastes AA scriptés sur 12 combinaisons (min. texte 5,19:1, repères 3,49:1), cibles 44 px (52 px en confort moteur), focus 3 px (6 px en confort moteur), pause animations, annonces vocales, impression ; **menu ♿** : confort moteur, palettes daltonien rouge-vert / bleu-jaune / contraste élevé, animations réduites, texte 93,75–140 %, espacement dyslexie |
 | Confidentialité | OK | OK | OK : toujours aucun e-mail, téléphone ou adresse ; contact GitHub uniquement |
 
 ### 7.4 Ce qu'il reste à faire
 
-1. `git push` puis attendre le déploiement GitHub Pages (Settings → Pages : `main` / `/root`).
-2. Ouvrir le site publié sur mobile et ordinateur, tester les deux thèmes, le mode Parchemin et l'intro
-   (première visite, « Passer l'intro », Échap, `?intro=1`, `?intro=0`).
+1. Après chaque poussée sur `main`, vérifier le déploiement GitHub Pages (Settings → Pages :
+   `main` / `/root`).
+2. Ouvrir le site publié sur mobile et ordinateur, tester les deux thèmes, le mode Parchemin, l'intro
+   (première visite, « Passer l'intro », Échap, `?intro=1`, `?intro=0`) et le menu ♿ (confort moteur,
+   4 palettes, animations réduites, taille, espacement, persistance).
 3. Lancer W3C (HTML + CSS), Outiref et PageSpeed Insights sur l'URL publiée et compléter le § 7.2 —
-   l'impact de l'intro (~28 Ko gzip au premier chargement) est à mesurer, pas à estimer.
+   l'impact de l'intro (~28 Ko gzip) et du menu d'accessibilité (≈ 8 Ko HTML + ≈ 13 Ko CSS + ≈ 7 Ko JS
+   gzip) est à mesurer, pas à estimer.
 4. Si PageSpeed mobile est insuffisant, appliquer la piste de secours du § 5 (décor 2D `parallax`) et,
    si besoin, ne charger `js/intro.js` que lorsque l'intro doit être jouée.
-5. Committer le README complété.
+5. Committer les mises à jour du README (résultats des validateurs, mesures PageSpeed).
